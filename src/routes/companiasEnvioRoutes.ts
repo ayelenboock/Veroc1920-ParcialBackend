@@ -4,33 +4,34 @@ import companiasEnvioControllers from "../controllers/companiasEnvioControllers.
 import { companiaEnvioValidation,patchCompaniaEnvioValidation } from "../utils/companiaEnvioValidationSchema.js";
 import { validarCampos } from "../utils/validarCampos.js";
 import validarId from "../middlewares/validarId.js";
-
+import { autorizar } from "../helpers/autenticacion.js";
+import { TODOS, GESTION, SOLO_ADMIN} from "../utils/permisos.js";
 
 const router = express.Router();
 
 //Métodos GET
-router.get('/', companiasEnvioControllers.consultar)
+router.get('/', autorizar(...TODOS), companiasEnvioControllers.consultar)
 //Método POST
-router.post('/',checkSchema(companiaEnvioValidation),validarCampos, companiasEnvioControllers.ingresar) 
+router.post('/', autorizar(...GESTION), checkSchema(companiaEnvioValidation),validarCampos, companiasEnvioControllers.ingresar) 
 
 //GET compañías por nombre
-router.get('/buscar/:texto', companiasEnvioControllers.buscar)
+router.get('/buscar/:texto', autorizar(...TODOS), companiasEnvioControllers.buscar)
 
 //GET estadísticas
-router.get('/estadisticas', companiasEnvioControllers.estadisticas)
+router.get('/estadisticas', autorizar(...GESTION), companiasEnvioControllers.estadisticas)
 
 //Métodos con /:id 
 router.route('/:id')
  .all(validarId)
- .put(checkSchema(companiaEnvioValidation),validarCampos,companiasEnvioControllers.actualizar)  //Método  PUT
+ .put(autorizar(...GESTION), checkSchema(companiaEnvioValidation),validarCampos,companiasEnvioControllers.actualizar)  //Método  PUT
 
 //Método Get id
- .get(companiasEnvioControllers.consultarDetalle)
+ .get(autorizar(...TODOS), companiasEnvioControllers.consultarDetalle)
 
 //Método PATCH
- .patch(checkSchema(patchCompaniaEnvioValidation),validarCampos,companiasEnvioControllers.actualizarParcial )
+ .patch(autorizar(...GESTION), checkSchema(patchCompaniaEnvioValidation),validarCampos,companiasEnvioControllers.actualizarParcial )
 
 //Método DELETE
- .delete(companiasEnvioControllers.eliminar)
+ .delete(autorizar(...SOLO_ADMIN), companiasEnvioControllers.eliminar)
 
 export default router;

@@ -4,32 +4,35 @@ import empleadosControllers from "../controllers/empleadosControllers.js";
 import { empleadoValidation,patchEmpleadoValidation } from "../utils/empleadoValidationSchema.js";
 import validarId from "../middlewares/validarId.js";
 import { validarCampos } from "../utils/validarCampos.js";
+import { autorizar } from "../helpers/autenticacion.js";
+import { GESTION, SOLO_ADMIN} from "../utils/permisos.js";
+
 const router = express.Router();
 
 //Métodos GET
-router.get('/', empleadosControllers.consultar)
+router.get('/', autorizar(...GESTION), empleadosControllers.consultar)
 //GET empleados por puesto
-router.get('/puesto/:puesto', empleadosControllers.consultarPorPuesto)
+router.get('/puesto/:puesto', autorizar(...GESTION),  empleadosControllers.consultarPorPuesto)
 
 //GET estadísticas
-router.get('/estadisticas', empleadosControllers.estadisticas)
+router.get('/estadisticas', autorizar(...GESTION), empleadosControllers.estadisticas)
 
 //Método POST
-router.post('/',checkSchema(empleadoValidation),validarCampos, empleadosControllers.ingresar) 
+router.post('/', autorizar(...SOLO_ADMIN), checkSchema(empleadoValidation),validarCampos, empleadosControllers.ingresar) 
 
 
 //Métodos con /:id 
 router.route('/:id')
  .all(validarId)
- .put(checkSchema(empleadoValidation),validarCampos,empleadosControllers.actualizar)  //Método  PUT
+ .put(autorizar(...SOLO_ADMIN), checkSchema(empleadoValidation),validarCampos,empleadosControllers.actualizar)  //Método  PUT
 
 //Método Get id
- .get(empleadosControllers.consultarDetalle)
+ .get(autorizar(...GESTION), empleadosControllers.consultarDetalle)
 
 //Método PATCH
- .patch(checkSchema(patchEmpleadoValidation),validarCampos,empleadosControllers.actualizarParcial)
+ .patch(autorizar(...SOLO_ADMIN), checkSchema(patchEmpleadoValidation),validarCampos,empleadosControllers.actualizarParcial)
 
 //Método DELETE
- .delete(empleadosControllers.eliminar)
+ .delete(autorizar(...SOLO_ADMIN), empleadosControllers.eliminar)
 
 export default router;

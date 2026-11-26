@@ -10,8 +10,16 @@ import productosRoutes from "./productosRoutes.js"
 import proveedoresRoutes from "./proveedoresRoutes.js"
 import ciudadesRoutes from "./ciudadesRoutes.js"
 import informesRoutes from "./informesRoutes.js"
+import usuariosRoutes from "./usuariosRoutes.js"
+import { verificarToken } from "../helpers/autenticacion.js";
 
 const router = Router();
+
+//Usuarios va primero, adentro tiene el login, la única ruta pública.
+router.use("/api/usuarios", usuariosRoutes);
+
+//Todo lo que sigue exige estar logueado (token válido)
+router.use("/api", verificarToken);
 
 router.use("/api/categorias", categoriasRoutes);
 router.use("/api/companias", companiasEnvioRoutes);

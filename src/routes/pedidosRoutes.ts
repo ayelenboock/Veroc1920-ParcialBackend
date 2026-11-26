@@ -4,34 +4,36 @@ import pedidosControllers from "../controllers/pedidosControllers.js";
 import { pedidoValidation, putPedidoValidation, patchPedidoValidation, agregarDetalleValidation } from "../utils/pedidoValidationSchema.js";
 import { validarCampos } from "../utils/validarCampos.js";
 import validarId from "../middlewares/validarId.js";
+import { autorizar } from "../helpers/autenticacion.js";
+import { TODOS, GESTION, VENTAS, LOGISTICA, SOLO_ADMIN } from "../utils/permisos.js";
 
 
 const router = express.Router();
 
 //Métodos GET
-router.get('/', pedidosControllers.consultar)
+router.get('/', autorizar(...TODOS), pedidosControllers.consultar)
 //Método POST
-router.post('/', checkSchema(pedidoValidation),validarCampos,pedidosControllers.ingresar)
-router.post('/:id/detalles', checkSchema(agregarDetalleValidation),validarCampos,validarId, pedidosControllers.agregarDetalle)
+router.post('/', autorizar(...VENTAS),  checkSchema(pedidoValidation),validarCampos,pedidosControllers.ingresar)
+router.post('/:id/detalles', autorizar(...VENTAS), checkSchema(agregarDetalleValidation), validarCampos, validarId, pedidosControllers.agregarDetalle)
 
 //Métodos GET por estado
-router.get('/estado/:estado', pedidosControllers.consultarPorEstado)
+router.get('/estado/:estado', autorizar(...TODOS), pedidosControllers.consultarPorEstado)
 
 //Métodos GET estadisticas
-router.get('/estadisticas', pedidosControllers.estadisticas)
+router.get('/estadisticas', autorizar(...GESTION), pedidosControllers.estadisticas)
 
 //Métodos con /:id 
 router.route('/:id')
  .all(validarId)
- .put(checkSchema(putPedidoValidation),validarCampos,pedidosControllers.actualizar)  //Método  PUT
+ .put(autorizar(...GESTION), checkSchema(putPedidoValidation),validarCampos,pedidosControllers.actualizar)  //Método  PUT
 
 //Método Get id
- .get(pedidosControllers.consultarDetalle)
+ .get(autorizar(...TODOS), pedidosControllers.consultarDetalle)
 
 //Método PATCH
- .patch(checkSchema(patchPedidoValidation),validarCampos,pedidosControllers.actualizarParcial )
+ .patch(autorizar(...LOGISTICA), checkSchema(patchPedidoValidation),validarCampos,pedidosControllers.actualizarParcial )
 
 //Método DELETE
- .delete(pedidosControllers.eliminar)
+ .delete(autorizar(...SOLO_ADMIN), pedidosControllers.eliminar)
 
 export default router;

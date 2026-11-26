@@ -4,32 +4,34 @@ import ProveedoresController from "../controllers/proveedoresControllers.js";
 import { proveedorValidation,patchProveedorValidation } from "../utils/proveedorValidationSchema.js";
 import { validarCampos } from "../utils/validarCampos.js";
 import validarId from "../middlewares/validarId.js";
+import { autorizar } from "../helpers/autenticacion.js";
+import { GESTION, SOLO_ADMIN } from "../utils/permisos.js";
 
 const router = express.Router();
 
 //Métodos GET
-router.get('/', ProveedoresController.consultar)
+router.get('/', autorizar(...GESTION, 'DEPOSITO'), ProveedoresController.consultar)
 //Método POST
-router.post('/',checkSchema(proveedorValidation),validarCampos, ProveedoresController.ingresar) 
+router.post('/', autorizar(...GESTION), checkSchema(proveedorValidation),validarCampos, ProveedoresController.ingresar) 
 
 //GET proveedores por condición de IVA
-router.get('/condicion/:condicion', ProveedoresController.consultarPorCondicion)
+router.get('/condicion/:condicion', autorizar(...GESTION, 'DEPOSITO'), ProveedoresController.consultarPorCondicion)
 
 //GET estadísticas
-router.get('/estadisticas', ProveedoresController.estadisticas)
+router.get('/estadisticas', autorizar(...GESTION), ProveedoresController.estadisticas)
 
 //Métodos con /:id 
 router.route('/:id')
  .all(validarId)
- .put(checkSchema(proveedorValidation),validarCampos,ProveedoresController.actualizar)  //Método  PUT
+ .put(autorizar(...GESTION), checkSchema(proveedorValidation),validarCampos,ProveedoresController.actualizar)  //Método  PUT
 
 //Método Get id
- .get(ProveedoresController.consultarDetalle)
+ .get(autorizar(...GESTION, 'DEPOSITO'), ProveedoresController.consultarDetalle)
 
 //Método PATCH
- .patch(checkSchema(patchProveedorValidation),validarCampos,ProveedoresController.actualizarParcial)
+ .patch(autorizar(...GESTION), checkSchema(patchProveedorValidation),validarCampos,ProveedoresController.actualizarParcial)
 
 //Método DELETE
- .delete(ProveedoresController.eliminar)
+ .delete(autorizar(...SOLO_ADMIN), ProveedoresController.eliminar)
 
 export default router;

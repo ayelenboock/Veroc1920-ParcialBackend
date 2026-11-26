@@ -37,6 +37,15 @@ enum ProveedorCondicionIva {
   Exento
 }
 
+enum Rol { 
+  ADMIN 
+  ADMINISTRATIVO 
+  VENDEDOR 
+  DEPOSITO 
+  REPARTIDOR
+  CAJERO 
+}
+
 // --------------------------------------------------------
 // MODELOS
 // --------------------------------------------------------
@@ -131,6 +140,7 @@ model Empleado {
   creado_en        DateTime @default(now()) @db.Timestamp(0)
   actualizado_en   DateTime @default(now()) @updatedAt @db.Timestamp(0)
   pedidos          Pedido[]
+  usuario          Usuario?
 
   @@map("empleados")
 }
@@ -192,3 +202,18 @@ model Proveedor {
   @@index([id_ciudad], map: "fk_proveedores_ciudades")
   @@map("proveedores")
 }
+
+
+model Usuario {
+  id              Int       @id @default(autoincrement())
+  email           String    @unique @db.VarChar(150)
+  password        String    @db.VarChar(255)
+  rol             Rol       @default(VENDEDOR)
+  activo          Boolean   @default(true)
+  id_empleado     Int?      @unique   // 1 a 1: un empleado tiene como máximo un usuario
+  empleado        Empleado? @relation(fields: [id_empleado], references: [id_empleado], onDelete: SetNull)
+  creado_en       DateTime  @default(now()) @db.Timestamp(0)
+  actualizado_en  DateTime  @default(now()) @updatedAt @db.Timestamp(0)
+  @@map("usuarios")
+}
+// y en Empleado: usuario Usuario?
