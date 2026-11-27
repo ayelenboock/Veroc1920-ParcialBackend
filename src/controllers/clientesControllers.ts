@@ -62,7 +62,7 @@ async consultarPorCondicion(req: Request, res: Response, next: NextFunction) {
                 id_cliente: cliente.id_cliente,
                 nombre: cliente.nombre,
                 apellido: cliente.apellido,
-                cuit: cliente.cuit,
+                cuit_cuil: cliente.cuit_cuil,
                 cantidad_pedidos: cliente.pedidos.length, // Conteo de pedidos
                 total_comprado: totalComprado // Suma total gastada
             };

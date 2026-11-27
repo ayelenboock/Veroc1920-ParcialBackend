@@ -36,7 +36,7 @@ class ClientesModel {
                 id_cliente: true,
                 nombre: true,
                 apellido: true,
-                cuit: true,
+                cuit_cuil: true,
                 pedidos: {
                     select: {
                         total: true

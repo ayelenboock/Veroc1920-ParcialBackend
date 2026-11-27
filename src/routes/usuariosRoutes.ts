@@ -5,14 +5,13 @@ import validarId from "../middlewares/validarId.js";
 import { validarCampos } from "../utils/validarCampos.js";
 import { verificarToken, autorizar } from "../helpers/autenticacion.js";
 import { SOLO_ADMIN } from "../utils/permisos.js";
-import {
-  registroValidation, loginValidation, usuarioValidation, patchUsuarioValidation
-} from "../utils/usuarioValidationSchema.js";
+import {  registroValidation, loginValidation, usuarioValidation, patchUsuarioValidation } from "../utils/usuarioValidationSchema.js";
+import limitarLogin from "../middlewares/limitarLogin.js";
 
 const router = express.Router();
 
 // Pública: es la única ruta de toda la API que no pide token
-router.post('/login', checkSchema(loginValidation), validarCampos, usuariosControllers.login);
+router.post('/login', limitarLogin, checkSchema(loginValidation), validarCampos, usuariosControllers.login);
 
 // Desde acá, todo exige token y rol ADMIN
 router.use(verificarToken, autorizar(...SOLO_ADMIN));

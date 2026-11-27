@@ -1,6 +1,7 @@
 import type { Request, Response, NextFunction } from 'express';
 import { matchedData } from 'express-validator';
 import CompaniasEnvioModel from '../models/companiasEnvioModels.js';
+import type { Prisma } from '../generated/prisma/client.js';
 
 class CompaniasEnvioController {
   constructor() {}
@@ -61,7 +62,7 @@ class CompaniasEnvioController {
    
   async ingresar(req: Request, res: Response, next: NextFunction) {
     try {
-      const data = matchedData(req) as { nombre: string; telefono: string; direccion: string; id_ciudad: number };
+      const data = matchedData(req) as Prisma.CompaniaEnvioUncheckedCreateInput;
 
       const nuevaCompania = await CompaniasEnvioModel.crear(data);
 
@@ -97,7 +98,7 @@ class CompaniasEnvioController {
   async actualizar(req: Request, res: Response, next: NextFunction) {
     try {
       const id = Number(req.params.id);
-      const data = matchedData(req) as { nombre: string; telefono: string; direccion: string; id_ciudad: number };
+      const data = matchedData(req) as Prisma.CompaniaEnvioUncheckedUpdateInput;
 
       const companiaActualizada = await CompaniasEnvioModel.actualizar(id, data);
 
@@ -113,7 +114,7 @@ class CompaniasEnvioController {
   async actualizarParcial(req: Request, res: Response, next: NextFunction) {
     try {
       const id = Number(req.params.id);
-      const data = matchedData(req) as { nombre: string; telefono: string; direccion: string; id_ciudad: number };
+      const data = matchedData(req) as Prisma.CompaniaEnvioUncheckedUpdateInput;
 
       if (Object.keys(data).length === 0) {
         return res.status(400).json({ error: 'No se proporcionaron campos válidos para actualizar' });

@@ -1,26 +1,11 @@
-import { prisma } from "../config/prisma.js";
 import type { Request, Response, NextFunction } from 'express';
 import bcrypt from "bcrypt";
 import { generarToken } from "../helpers/autenticacion.js";
 import type { Prisma} from '../generated/prisma/client.js'
 import type { Rol } from '../generated/prisma/enums.js';
 import { crearError } from "../utils/crearError.js";
-
-
-  //Campos que se pueden mostrar:
-  const camposPublicos = {
-    id: true,
-    email: true,
-    rol: true,
-    activo: true,
-    id_empleado: true,
-    creado_en: true,
-    actualizado_en: true,
-    empleado: {
-      select: {
-        nombre: true, apellido: true, puesto: true }
-      }
-  } as const; 
+import UsuariosModel from "../models/usuariosModels.js";
+import EmpleadosModel from '../models/empleadosModels.js';
 
   //Traduce el puesto (texto libre) a un rol (enum) para la base de datos
   function rolPorPuesto(puesto: string): Rol {
@@ -39,22 +24,17 @@ import { crearError } from "../utils/crearError.js";
       try {
         const { email, password, id_empleado } = req.body;
 
-        const empleado = await prisma.empleado.findUnique({
-          where: { id_empleado: Number(id_empleado) },
-        });
+        const empleado = await EmpleadosModel.obtenerPorId(Number(id_empleado));
 
         if (!empleado || !empleado.activo) {
           throw crearError(400, "Empleado no encontrado o inactivo");
         }
 
-        const usuario = await prisma.usuario.create({
-          data: {
-            email,
-            password: await bcrypt.hash(password, 10),
-            id_empleado: empleado.id_empleado,
-            rol: rolPorPuesto(empleado.puesto),
-          },
-          select: camposPublicos,
+        const usuario = await UsuariosModel.crear({
+          email,
+          password: await bcrypt.hash(password, 10),
+          id_empleado: empleado.id_empleado,
+          rol: rolPorPuesto(empleado.puesto),
         });
 
         return res.status(201).json({
@@ -71,10 +51,7 @@ import { crearError } from "../utils/crearError.js";
       try {
         const { email, password } = req.body;
 
-        const usuario = await prisma.usuario.findUnique({
-          where: { email },
-          include: { empleado: true },
-        });
+        const usuario = await UsuariosModel.obtenerPorEmail(email);
 
         //Primero la contraseña, mismo estado si no existe o no coincide, para no dar pistas a un atacante.
         if (!usuario || !(await bcrypt.compare(password, usuario.password))) {
@@ -105,10 +82,7 @@ import { crearError } from "../utils/crearError.js";
     //Método GET para consultar todos los usuarios activos
     async consultar(req: Request, res: Response, next: NextFunction) {
       try {
-        const usuarios = await prisma.usuario.findMany({
-          where: { activo: true },
-          select: camposPublicos,
-        });
+        const usuarios = await UsuariosModel.obtenerTodos();
 
         return res.status(200).json({
           total: usuarios.length,
@@ -124,10 +98,7 @@ import { crearError } from "../utils/crearError.js";
       try {
         const id = Number(req.params.id);
 
-        const usuario = await prisma.usuario.findFirst({
-          where: { id, activo: true },
-          select: camposPublicos,
-        });
+        const usuario = await UsuariosModel.obtenerDetalle(id);
 
         if (!usuario) {
           return res.status(404).json({ error: "Usuario no encontrado" });
@@ -145,25 +116,22 @@ import { crearError } from "../utils/crearError.js";
         const id = Number(req.params.id);
         const { email, password, rol, activo } = req.body;
 
-        const usuario = await prisma.usuario.findUnique({
-          where: { id },
-        });
+        if (id === req.usuario!.id && (activo === false || (rol !== undefined && rol !== 'ADMIN'))) {
+          return res.status(400).json({ error: "No puede desactivarse ni quitarse el rol ADMIN a sí mismo" });
+        }
 
+        const usuario = await UsuariosModel.obtenerPorId(id);
         if (!usuario) {
           return res.status(404).json({ error: "Usuario no encontrado" });
         }
 
-        const usuarioActualizado = await prisma.usuario.update({
-          where: { id },
-          data: {
-            email,
-            password: password
-              ? await bcrypt.hash(password, 10)
-              : usuario.password,
-            rol,
-            activo,
-          },
-          select: camposPublicos,
+        const usuarioActualizado = await UsuariosModel.actualizar(id,{
+          email,
+          password: password
+            ? await bcrypt.hash(password, 10)
+            : usuario.password,
+          rol,
+          activo,          
         });
 
         return res.status(200).json({
@@ -181,9 +149,11 @@ import { crearError } from "../utils/crearError.js";
         const id = Number(req.params.id);
         const { email, password, rol, activo } = req.body;
 
-        const usuario = await prisma.usuario.findUnique({
-          where: { id },
-        });
+        if (id === req.usuario!.id && (activo === false || (rol !== undefined && rol !== 'ADMIN'))) {
+          return res.status(400).json({ error: "No puede desactivarse ni quitarse el rol ADMIN a sí mismo" });
+        }
+
+        const usuario = await UsuariosModel.obtenerPorId(id);
 
         if (!usuario) {
           return res.status(404).json({ error: "Usuario no encontrado" });
@@ -214,11 +184,7 @@ import { crearError } from "../utils/crearError.js";
             });
         }
 
-        const usuarioActualizado = await prisma.usuario.update({
-          where: { id },
-          data,
-          select: camposPublicos,
-        });
+        const usuarioActualizado = await UsuariosModel.actualizar(id, data);
 
         return res.status(200).json({
           mensaje: "Usuario actualizado correctamente",
@@ -234,25 +200,23 @@ import { crearError } from "../utils/crearError.js";
       try {
         const id = Number(req.params.id);
 
-        const usuario = await prisma.usuario.findUnique({
-          where: { id }
-        });
+        if (id === req.usuario!.id) {
+          return res.status(400).json({ error: "No puede darse de baja a sí mismo" });
+        }
+
+        const usuario = await UsuariosModel.obtenerPorId(id);
 
         if (!usuario || !usuario.activo) {
           return res.status(404).json({ error: "Usuario no encontrado" });
         }
 
-        await prisma.usuario.update({
-          where: { id },
-          data: { activo: false }
-        });
+        await UsuariosModel.eliminar(id);
 
         return res.status(200).json({ mensaje: "Usuario dado de baja correctamente" });
       } catch (err) {
         next(err); // Pasa el error al middleware global de errores
       }
     }
-  }
-  
+  } 
 
 export default new UsuariosController();

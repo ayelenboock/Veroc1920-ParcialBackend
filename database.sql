@@ -3,7 +3,7 @@
 -- https://www.phpmyadmin.net/
 --
 -- Servidor: 127.0.0.1
--- Tiempo de generación: 30-10-2026 a las 01:54:19
+-- Tiempo de generación: 26-11-2026 a las 23:58:11
 -- Versión del servidor: 10.4.32-MariaDB
 -- Versión de PHP: 8.2.12
 
@@ -288,6 +288,30 @@ INSERT INTO `proveedores` (`id_proveedor`, `razon_social`, `nombre_contacto`, `t
 -- --------------------------------------------------------
 
 --
+-- Estructura de tabla para la tabla `usuarios`
+--
+
+CREATE TABLE `usuarios` (
+  `id` int(11) NOT NULL,
+  `email` varchar(150) NOT NULL,
+  `password` varchar(255) NOT NULL,
+  `rol` enum('ADMIN','ADMINISTRATIVO','VENDEDOR','DEPOSITO','REPARTIDOR','CAJERO') NOT NULL DEFAULT 'VENDEDOR',
+  `activo` tinyint(1) NOT NULL DEFAULT 1,
+  `id_empleado` int(11) DEFAULT NULL,
+  `creado_en` timestamp NOT NULL DEFAULT current_timestamp(),
+  `actualizado_en` timestamp NOT NULL DEFAULT current_timestamp()
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+--
+-- Volcado de datos para la tabla `usuarios`
+--
+
+INSERT INTO `usuarios` (`id`, `email`, `password`, `rol`, `activo`, `id_empleado`, `creado_en`, `actualizado_en`) VALUES
+(1, 'pablo.acosta@distribuidora.com', '$2b$10$0uL22la4.5PBb1dMmga22epR5z5tLS4ShKsyciKAe3ORT3A8f0oCy', 'ADMIN', 1, 9, '2026-11-27 01:45:59', '2026-11-27 01:45:59');
+
+-- --------------------------------------------------------
+
+--
 -- Estructura de tabla para la tabla `_prisma_migrations`
 --
 
@@ -309,6 +333,8 @@ CREATE TABLE `_prisma_migrations` (
 INSERT INTO `_prisma_migrations` (`id`, `checksum`, `finished_at`, `migration_name`, `logs`, `rolled_back_at`, `started_at`, `applied_steps_count`) VALUES
 ('0f7847d3-8bf2-4326-9f80-921089a51318', '7fe1883b156ea38232a0667c48148d9043bd5f4b60a568233605f92aef1c9553', '2026-10-30 00:36:42.831', '20261030003642_cp_y_provincia_requeridos', NULL, NULL, '2026-10-30 00:36:42.801', 1),
 ('3035a23b-d016-4d87-ac67-ac23f662cfc0', '4956f2af347feb9c5e138e1835231ab1a08db3410af3ace469f0879f32d5738a', '2026-10-28 23:18:20.454', '20261028231820_localidades_cp_y_empleado_activo', NULL, NULL, '2026-10-28 23:18:20.434', 1),
+('42167333-2e27-49e0-94cf-5e9fe0c43eab', 'ca09a9b910a9f0e24eecab548670e74b107fbf672c991c5d8c53d57ee4f3df2c', '2026-11-25 23:04:16.234', '20261125230416_crear_usuario_con_cajero', NULL, NULL, '2026-11-25 23:04:16.228', 1),
+('5d7abefb-306e-4600-931b-5edd0cfbe1d3', 'b35d0c3528e6f792427700b29302befef3be704b94fda1a2480a48972d6c5d39', '2026-11-25 22:34:20.105', '20261125223420_crear_usuario', NULL, NULL, '2026-11-25 22:34:20.064', 1),
 ('75b4e764-08b7-407c-a7d8-faf27bf5ad7f', 'c8ce888781e43a9e669bcad56693eff31c2817e9281126cd3a05f3c7bb1ea981', '2026-10-28 23:20:35.364', '20261028232035_cp_y_provincia_obligatorios', NULL, NULL, '2026-10-28 23:20:35.357', 1),
 ('93678d0e-fa9f-4c0a-9d08-47095aada7c3', '296b1d9af71d25e6d2dbfa3f2a73d659b83a4416a953faaf222fc0b47a4bca1c', '2026-10-20 23:16:08.252', '20261015194507_create_usuario', NULL, NULL, '2026-10-20 23:16:07.502', 1);
 
@@ -392,6 +418,14 @@ ALTER TABLE `proveedores`
   ADD KEY `fk_proveedores_ciudades` (`id_ciudad`);
 
 --
+-- Indices de la tabla `usuarios`
+--
+ALTER TABLE `usuarios`
+  ADD PRIMARY KEY (`id`),
+  ADD UNIQUE KEY `usuarios_email_key` (`email`),
+  ADD UNIQUE KEY `usuarios_id_empleado_key` (`id_empleado`);
+
+--
 -- Indices de la tabla `_prisma_migrations`
 --
 ALTER TABLE `_prisma_migrations`
@@ -450,6 +484,12 @@ ALTER TABLE `proveedores`
   MODIFY `id_proveedor` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=6;
 
 --
+-- AUTO_INCREMENT de la tabla `usuarios`
+--
+ALTER TABLE `usuarios`
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=2;
+
+--
 -- Restricciones para tablas volcadas
 --
 
@@ -492,6 +532,12 @@ ALTER TABLE `productos`
 --
 ALTER TABLE `proveedores`
   ADD CONSTRAINT `fk_proveedores_ciudades` FOREIGN KEY (`id_ciudad`) REFERENCES `ciudades` (`id_ciudad`) ON DELETE SET NULL ON UPDATE CASCADE;
+
+--
+-- Filtros para la tabla `usuarios`
+--
+ALTER TABLE `usuarios`
+  ADD CONSTRAINT `usuarios_id_empleado_fkey` FOREIGN KEY (`id_empleado`) REFERENCES `empleados` (`id_empleado`) ON DELETE SET NULL ON UPDATE CASCADE;
 COMMIT;
 
 /*!40101 SET CHARACTER_SET_CLIENT=@OLD_CHARACTER_SET_CLIENT */;

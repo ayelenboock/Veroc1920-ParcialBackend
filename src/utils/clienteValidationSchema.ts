@@ -13,7 +13,7 @@ export const clienteValidation: Schema = {
     notEmpty: { errorMessage: 'El apellido es obligatorio' },
     isLength: { options: { min: 2, max: 50 }, errorMessage: 'El apellido debe tener entre 2 y 50 caracteres' }
   },
-  cuit: {
+  cuit_cuil: {
     trim: true,
     notEmpty: { errorMessage: 'El CUIT es obligatorio' },
     isNumeric: { errorMessage: 'El CUIT debe contener solo números' },

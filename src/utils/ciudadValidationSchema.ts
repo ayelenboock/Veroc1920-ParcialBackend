@@ -11,9 +11,19 @@ export const ciudadValidation: Schema = {
     trim: true,
     notEmpty: { errorMessage: 'El código postal es obligatorio' }
   },
+  localidad: {
+    optional: true,
+    trim: true,
+    isLength: { options: { min: 2, max: 100 }, errorMessage: 'La localidad debe tener entre 2 y 100 caracteres' }
+  },
   provincia: {
     trim: true,
     notEmpty: { errorMessage: 'La provincia es obligatoria' }
+  },
+  pais: {
+    optional: true, // si no viene, la base pone "Argentina"
+    trim: true,
+    isLength: { options: { min: 2, max: 50 }, errorMessage: 'El país debe tener entre 2 y 50 caracteres' }
   }
 };
 

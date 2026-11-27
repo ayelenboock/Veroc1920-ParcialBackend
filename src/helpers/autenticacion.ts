@@ -1,17 +1,21 @@
 import "dotenv/config";
 import type { Request, Response, NextFunction } from "express";
 import jsonwebtoken from "jsonwebtoken";
-import type { Rol } from "../generated/prisma/enums.js";
+import type { Rol } from "../generated/prisma/enums.js"; 
+import UsuariosModel from "../models/usuariosModels.js";
 
 //Lo que se guarda dentro del token (no va la contraseña ni los datos sensibles)
 export type UsuarioToken = { id: number; email: string; rol: Rol};
+
+//Lo que queda en req.usuario: los datos actuales de la base, no los del token
+export type UsuarioSesion = UsuarioToken & { id_empleado: number | null };
 
 //Le avisamos a typescript que req puede tener la propiedad "usuario", así no hace falta
 //escribir (req as any).usuario
 declare global {
   namespace Express {
     interface Request {
-      usuario?: UsuarioToken;
+      usuario?: UsuarioSesion;
     }
   }
 }
@@ -27,20 +31,33 @@ export function generarToken(id: number, email: string, rol: Rol) {
   return jsonwebtoken.sign({ id, email, rol }, SECRETO!, { expiresIn: "1h" });
 }
 
-//Autenticación. Verifica que llegue un token válido
-export function verificarToken(req: Request, res: Response, next: NextFunction) {
+//Autenticación. Verifica que llegue un token válido y el usuario siga activo
+export async function verificarToken(req: Request, res: Response, next: NextFunction) {
   const [tipo, token] = (req.header("Authorization") ?? "").split(" ");
 
   if (tipo !== "Bearer" || !token) {
     return res.status(401).json({ error: 'Token requerido' });
   }
 
+  //El token es auténtico y no venció?
+  let datosToken: UsuarioToken;
   try {
-    req.usuario = jsonwebtoken.verify(token, SECRETO!) as UsuarioToken;
-    next();    
+    datosToken = jsonwebtoken.verify(token, SECRETO!) as UsuarioToken;        
   } catch (err) {
     const mensaje = err instanceof jsonwebtoken.TokenExpiredError ? "Token vencido" : "Token no válido";
-    res.status(401).json({ error: mensaje });
+    return res.status(401).json({ error: mensaje });
+  }
+
+  //El usuario y su empleado están activos? Se usa el rol actual, no el del token:
+  try {
+    const usuario = await UsuariosModel.obtenerParaToken(datosToken.id);
+    if (!usuario || !usuario.activo || (usuario.empleado && !usuario.empleado.activo)) {
+      return res.status(401).json({ error: "Usuario inactivo o inexistente" });
+    }
+    req.usuario = { id: usuario.id, email: usuario.email, rol: usuario.rol, id_empleado: usuario.id_empleado };
+    next();
+  } catch (err) {
+    next(err);
   }
 }
 

@@ -4,7 +4,8 @@ import { crearError } from "../utils/crearError.js";
 
 //Tipos auxiliares para crear un pedido con sus detalles:
 type ItemPedido = { id_producto: number; cantidad: number };
-type CabeceraPedido = { id_cliente: number; id_empleado: number; id_compania: number; estado?: PedidoEstado };
+//La cabecera acepta todos los campos del pedido menos el total, que lo calcula el servidor
+type CabeceraPedido = Omit<Prisma.PedidoUncheckedCreateInput, 'total' | 'detalles'>;
 
 class PedidosModel {
     // Trae los pedidos con los datos del cliente, empleado y compañía (JOIN)

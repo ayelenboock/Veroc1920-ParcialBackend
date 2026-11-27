@@ -18,6 +18,12 @@ export const companiaEnvioValidation: Schema = {
   id_ciudad: {
     isInt: { errorMessage: 'El id_ciudad debe ser un número entero' },
     toInt: true
+  },
+  email: {
+    optional: true,
+    trim: true,
+    isEmail: { errorMessage: 'Debe proporcionar un correo electrónico válido' },
+    isLength: { options: { max:100 }, errorMessage: 'El email no puede superar los 100 caracteres' }
   }
 };
 
