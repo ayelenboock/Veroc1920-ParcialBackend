@@ -15,8 +15,8 @@ export const clienteValidation: Schema = {
   },
   cuit_cuil: {
     trim: true,
-    notEmpty: { errorMessage: 'El CUIT es obligatorio' },
-    isNumeric: { errorMessage: 'El CUIT debe contener solo números' },
+    notEmpty: { errorMessage: 'El CUIT/CUIL es obligatorio' },
+    isNumeric: { errorMessage: 'El CUIT/CUIL debe contener solo números' },
     isLength: { options: { min: 11, max: 11 }, errorMessage: 'El CUIT debe tener exactamente 11 dígitos' }
   },
   razon_social: {

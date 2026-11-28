@@ -14,6 +14,9 @@ router.get('/', autorizar(...GESTION), empleadosControllers.consultar)
 //GET empleados por puesto
 router.get('/puesto/:puesto', autorizar(...GESTION),  empleadosControllers.consultarPorPuesto)
 
+//GET historial de pedidos de un empleado
+router.get('/:id/pedidos', autorizar(...GESTION), validarId, empleadosControllers.historialPedidos)
+
 //GET estadísticas
 router.get('/estadisticas', autorizar(...GESTION), empleadosControllers.estadisticas)
 

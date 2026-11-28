@@ -6,7 +6,7 @@ import { normalizarEnum } from '../utils/normalizarEnum.js';
 import { GESTION } from '../utils/permisos.js';
 
 //Campos que DEPOSITO Y REPARTIDOR pueden modificar en el PATCH (seguimiento del envío)
-const CAMPOS_LOGISTICA = ['estado', 'fecha_envio', 'peso_kg'];
+const CAMPOS_LOGISTICA = ['estado', 'fecha_envio', 'peso_kg', 'observacion'];
 
 class PedidosController {
     constructor (){}
@@ -32,7 +32,8 @@ class PedidosController {
 
       //Se separan los detalles y el empleado, "cabecera" se queda con todo lo demás
       //(id_cliente, id_compania, estado, iva, nro_factura, forma_pago, costo_envio, peso_lg, fecha_envio)
-      const { detalles, id_empleado, ...cabecera } = data;
+      //"observacion" no es una columna del pedido (va al seguimiento en los cambios de estado)
+      const { detalles, id_empleado, observacion, ...cabecera } = data;
 
       //ADMIN puede indicar el empleado, los demás queda registrados como ellos mismos
       const empleadoPedido = req.usuario!.rol === 'ADMIN' ? id_empleado : req.usuario!.id_empleado;
@@ -46,7 +47,7 @@ class PedidosController {
         id_cliente: cabecera.id_cliente,
         id_compania: cabecera.id_compania,
         id_empleado: empleadoPedido, 
-      }, detalles);
+      }, detalles, req.usuario!.id); //quien lo crea queda en el seguimiento
 
       return res.status(201).json({ mensaje: 'Pedido creado con éxito', pedido });
     } catch (err) {
@@ -122,9 +123,11 @@ class PedidosController {
   async actualizar(req: Request, res: Response, next: NextFunction) {
     try {
       const id = Number(req.params.id);
-      const data = matchedData(req); // Filtra y extrae solo la info correspondiente a la cabecera
+      //"observacion" se separa, no es una columna del pedido, va al seguimiento
+      const { observacion, ...data } = matchedData(req); // Filtra y extrae solo la info correspondiente a la cabecera
 
-      const pedidoActualizado = await PedidosModel.actualizar(id, data);
+      //El modelo controla el orden de los estados y registra el cambio en el seguimiento (404 si no existe)
+      const pedidoActualizado = await PedidosModel.actualizarConSeguimiento(id, data, req.usuario!.id, observacion);
 
       return res.status(200).json({
         mensaje: 'Pedido actualizado con éxito',
@@ -145,16 +148,14 @@ class PedidosController {
         return res.status(403).json({ error: "Su rol solo puede modificar el estado del pedido, la fecha de envío y el peso del pedido." });
       }
 
-      if (Object.keys(data).length === 0) {
+      const { observacion, ...campos } = data; //"observacion" no es un cambio del pedido
+      if (Object.keys(campos).length === 0) {
         return res.status(400).json({ error: 'No se proporcionaron campos válidos para actualizar' });
       }
 
-      const pedidoExistente = await PedidosModel.obtenerPorId(id);
-      if (!pedidoExistente) {
-        return res.status(404).json({ error: 'Pedido no encontrado' });
-      }
+      //El modelo controla el orden de los estados y registra el cambio en el seguimiento
 
-      const pedidoActualizado = await PedidosModel.actualizarParcial(id, data);
+      const pedidoActualizado = await PedidosModel.actualizarConSeguimiento(id, campos, req.usuario!.id, observacion);
       return res.status(200).json({
         mensaje: 'Pedido actualizado con éxito',
         pedido: pedidoActualizado
@@ -163,21 +164,48 @@ class PedidosController {
       next(err);
     }
   }
+
+  //GET seguimiento: estado actual, datos del envío e historial de cambios de estado
+  async seguimiento(req: Request, res: Response, next: NextFunction) {
+    try {
+      const pedido = await PedidosModel.obtenerSeguimiento(Number(req.params.id));
+
+      if (!pedido) {
+        return res.status(404).json({ error: 'Pedido no encontrado' });
+      }
+
+      const { seguimiento, ...datosPedido } = pedido;
+      return res.status(200).json({
+        pedido: datosPedido,
+        historial: seguimiento.map((paso) => ({
+          estado: paso.estado,
+          fecha: paso.fecha,
+          observacion: paso.observacion,
+          //quién hizo el cambio (null en los registros cargados por la migración)
+          usuario: paso.usuario && {
+            email: paso.usuario.email,
+            rol: paso.usuario.rol,
+            nombre: paso.usuario.empleado ? `${paso.usuario.empleado.nombre} ${paso.usuario.empleado.apellido}` : null
+          }
+        }))
+      });
+    } catch (err) {
+      next(err);
+    }
+  }
+
    // DELETE
     async eliminar(req:Request, res:Response, next: NextFunction) {
         try {
             const id = Number(req.params.id);
 
-            // Verificamos que el pedido exista antes de intentar borrarlo
-            const pedidoExistente = await PedidosModel.obtenerPorId(id);
-
-            if (!pedidoExistente) {
-                return res.status(404).json({ error: 'Pedido no encontrado' });
-            }
-
-            await PedidosModel.eliminar(id);
-
-            return res.status(200).json({ mensaje: 'Pedido eliminado con éxito' });
+            //El modelo verifica que exista (404) y devuelve el stock si la mercadería no salió del depósito
+            const { stockDevuelto } = await PedidosModel.eliminar(id);
+            
+            return res.status(200).json({ 
+              mensaje: 'Pedido eliminado con éxito',
+              stock_devuelto: stockDevuelto
+             });
 
            }catch(err){
                next(err); // lo maneja el middleware global de errores

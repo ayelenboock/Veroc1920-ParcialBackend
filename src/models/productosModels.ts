@@ -43,6 +43,18 @@ class ProductosModel {
         });
     }
 
+    //Productos con stock igual o menor a su stock mínimo (hay que reponerlos)
+    //"fields.stock_minimo" compara dos columnas de la misma fila: stock <= stock_minimo
+    async obtenerStockBajo() {
+        return await prisma.producto.findMany({
+            where: { stock: { lte: prisma.producto.fields.stock_minimo } },
+            include: {
+                proveedor: { select: { id_proveedor: true, razon_social: true, telefono: true, email: true } }
+            },
+            orderBy: { stock: 'asc' }
+        });
+    }
+
     // Trae el producto con su categoría y proveedor (JOIN)
     async obtenerPorId(id: number) {
         return await prisma.producto.findUnique({

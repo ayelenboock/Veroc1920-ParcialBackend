@@ -3,7 +3,7 @@ import type { Prisma } from "../generated/prisma/client.js";
 
 class CompaniasEnvioModel {
     async obtenerTodos() {
-        return await prisma.companiaEnvio.findMany();
+        return await prisma.companiaEnvio.findMany({ where: { activo: true } });
     }
 
     // Filtrar compañías por nombre
@@ -12,7 +12,8 @@ class CompaniasEnvioModel {
             where: {
                 nombre: {
                     contains: texto
-                }
+                },
+                activo: true
             }
         });
     }
@@ -56,10 +57,42 @@ class CompaniasEnvioModel {
     }
 
     async eliminar(id: number) {
-        return await prisma.companiaEnvio.delete({
-            where: { id_compania: id }
+        return await prisma.companiaEnvio.update({
+            where: { id_compania: id },
+            data: { activo: false }
         });
     }
+
+    //Historial: la compañía con todos sus envíos, del más nuevo al más viejo
+    async obtenerHistorialPedidos(id: number) {
+        return await prisma.companiaEnvio.findUnique({
+            where: { id_compania: id },
+            select: {
+                id_compania: true,
+                nombre: true,
+                telefono: true,
+                email: true,
+                activo: true,
+                pedidos: {
+                    orderBy: { fecha: 'desc' },
+                    select: {
+                        id_pedido: true,
+                        fecha: true,
+                        estado: true,
+                        total: true,
+                        fecha_envio: true,
+                        peso_kg: true,
+                        costo_envio: true,
+                        cliente: {
+                            select: { id_cliente: true, nombre: true, apellido: true, razon_social: true, direccion: true,
+                                      ciudad: { select: { nombre: true, provincia: true } } }
+                        }
+                    }
+                }
+            }
+        });
+    }
+
 
     // Recibe solo los campos permitidos (el filtrado se hace en el controlador)
     async actualizarParcial(id: number, campos: Prisma.CompaniaEnvioUncheckedUpdateInput) {

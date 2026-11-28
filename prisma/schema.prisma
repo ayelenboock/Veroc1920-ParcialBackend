@@ -111,6 +111,7 @@ model CompaniaEnvio {
   telefono       String?   @db.VarChar(20)
   direccion      String?   @db.VarChar(255)
   email          String?   @unique(map:"email") @db.VarChar(100)
+  activo         Boolean   @default(true) //baja lógica
   id_ciudad      Int?
   creado_en      DateTime  @default(now()) @db.Timestamp(0)
   actualizado_en DateTime  @default(now()) @updatedAt @db.Timestamp(0)
@@ -177,6 +178,7 @@ model Pedido {
   empleado       Empleado          @relation(fields: [id_empleado], references: [id_empleado], onDelete: Restrict, onUpdate: Cascade, map: "pedidos_ibfk_2")
   compania_envio CompaniaEnvio     @relation(fields: [id_compania], references: [id_compania], onDelete: Restrict, onUpdate: Cascade, map: "pedidos_ibfk_3")
   detalles       DetallePedido[]
+  seguimiento    SeguimientoPedido[]
 
   @@index([id_cliente], map: "id_cliente")
   @@index([id_empleado], map: "id_empleado")
@@ -192,6 +194,7 @@ model Producto {
   descripcion     String?           @db.Text
   precio          Decimal           @db.Decimal(10, 2)
   stock           Int               @default(0)
+  stock_minimo    Int               @default(5) //por debajo de este valor hay que reponer
   creado_en       DateTime          @default(now()) @db.Timestamp(0)
   actualizado_en  DateTime          @default(now()) @updatedAt @db.Timestamp(0)
   categoria       Categoria         @relation(fields: [id_categoria], references: [id_categoria], onDelete: Restrict, onUpdate: Cascade, map: "productos_ibfk_2")
@@ -232,6 +235,21 @@ model Usuario {
   empleado        Empleado? @relation(fields: [id_empleado], references: [id_empleado], onDelete: SetNull)
   creado_en       DateTime  @default(now()) @db.Timestamp(0)
   actualizado_en  DateTime  @default(now()) @updatedAt @db.Timestamp(0)
+  seguimientos    SeguimientoPedido[]
   @@map("usuarios")
 }
-// y en Empleado: usuario Usuario?
+//Historial de estados de cada pedido: una fila por cada cambio
+model SeguimientoPedido{
+  id_seguimiento   Int                @id @default(autoincrement())
+  id_pedido        Int                
+  estado           PedidoEstado
+  observacion      String?            @db.VarChar(255)
+  id_usuario       Int?               //quién hizo el cambio
+  fecha            DateTime           @default(now()) @db.Timestamp(0)
+  pedido           Pedido             @relation(fields: [id_pedido], references: [id_pedido], onDelete: Cascade, onUpdate: Cascade)
+  usuario          Usuario?           @relation(fields: [id_usuario], references: [id], onDelete: SetNull, onUpdate: Cascade)
+
+  @@index([id_pedido])
+  @@index([id_usuario])
+  @@map("seguimiento_pedidos")
+}

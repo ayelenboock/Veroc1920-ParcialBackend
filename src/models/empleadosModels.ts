@@ -34,6 +34,32 @@ class EmpleadosModel {
             }
         });
     }
+    //Historial: el empleado con todos los pedidos que registró, del más nuevo al más viejo
+    async obtenerHistorialPedidos(id: number) {
+        return await prisma.empleado.findUnique({
+            where: { id_empleado: id },
+            select: {
+                id_empleado: true,
+                nombre: true,
+                apellido: true,
+                puesto: true,
+                activo: true,
+                pedidos: {
+                    orderBy: { fecha: 'desc' },
+                    select: {
+                        id_pedido: true,
+                        fecha: true,
+                        estado: true,
+                        total: true,
+                        forma_pago: true,
+                        nro_factura: true,
+                        cliente: { select: { id_cliente: true, nombre: true, apellido: true, razon_social: true } },
+                        compania_envio: { select: { id_compania: true, nombre: true } }
+                    }
+                }
+            }
+        });
+    }
 
     async crear(datos: Prisma.EmpleadoUncheckedCreateInput) {
         return await prisma.empleado.create({

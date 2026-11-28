@@ -1,5 +1,17 @@
 import type { Schema } from 'express-validator';
 
+const EDAD_MINIMA = 18;
+const EDAD_MAXIMA = 79; // "menor de 80"
+
+//Años cumplidos entre la fecha de nacimiento y otra fecha (por defecto, hoy)
+const edadEn = (nacimiento: Date, fecha: Date = new Date()) => {
+  let edad = fecha.getUTCFullYear() - nacimiento.getUTCFullYear();
+  const aunNoCumplio =
+    fecha.getUTCMonth() < nacimiento.getUTCMonth() ||
+    (fecha.getUTCMonth() === nacimiento.getUTCMonth() && fecha.getUTCDate() < nacimiento.getUTCDate());
+  return aunNoCumplio ? edad - 1 : edad;
+};
+
 //  ESQUEMA BASe que se usa (POST y PUT)  Todos los campos requeridos
 export const empleadoValidation: Schema = {
   nombre: {
@@ -14,10 +26,33 @@ export const empleadoValidation: Schema = {
   },
   fecha_de_nac: {
     isISO8601: { errorMessage: 'La fecha de nacimiento debe tener un formato de fecha válido (AAAA-MM-DD)' },
+    custom: {
+      options: (valor: string) => {
+        const edad = edadEn(new Date(valor));
+        if (edad < EDAD_MINIMA || edad > EDAD_MAXIMA) {
+          throw new Error(`El empleado debe tener entre ${EDAD_MINIMA} y ${EDAD_MAXIMA} años (según la fecha de nacimiento tiene ${edad})`);
+        }
+        return true;
+      }
+    },
     toDate: true // Lo convierte automáticamente a objeto Date de JS
   },
   fecha_de_ingreso: {
     isISO8601: { errorMessage: 'La fecha de ingreso debe tener un formato de fecha válido (AAAA-MM-DD)' },
+    custom: {
+      options: (valor: string, { req }) => {
+        const ingreso = new Date(valor);
+        if (ingreso > new Date()) {
+          throw new Error('La fecha de ingreso no puede ser futura');
+        }
+        //Si también mandan la fecha de nacimiento, al ingresar tenía que ser mayor de edad
+        const nacimiento = req.body?.fecha_de_nac;
+        if (nacimiento && edadEn(new Date(nacimiento), ingreso) < EDAD_MINIMA) {
+          throw new Error(`Al momento del ingreso el empleado debía tener al menos ${EDAD_MINIMA} años`);
+        }
+        return true;
+      }
+    },
     toDate: true // Lo convierte automáticamente a objeto Date de JS
   },
   dni: {

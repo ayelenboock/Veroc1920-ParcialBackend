@@ -50,6 +50,11 @@ export const pedidoValidation: Schema = {
     isFloat: { options: { min: 0.01 }, errorMessage: 'El peso debe ser un número mayor a 0' },
     toFloat: true
   },
+  observacion: {
+    optional: true, // se guarda en el seguimiento cuando cambia el estado
+    trim: true,
+    isLength: { options: { min: 1, max: 255 }, errorMessage: 'La observación debe tener entre 1 y 255 caracteres' }
+  },
   fecha_envio: {
     optional: true,
     isISO8601: { errorMessage: 'La fecha de envío debe tener el formato AAAA-MM-DD' },

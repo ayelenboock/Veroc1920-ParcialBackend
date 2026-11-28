@@ -16,6 +16,9 @@ router.get('/', autorizar(...TODOS), pedidosControllers.consultar)
 router.post('/', autorizar(...VENTAS),  checkSchema(pedidoValidation),validarCampos,pedidosControllers.ingresar)
 router.post('/:id/detalles', autorizar(...VENTAS), checkSchema(agregarDetalleValidation), validarCampos, validarId, pedidosControllers.agregarDetalle)
 
+//GET seguimiento de un pedido (historial de estados)
+router.get('/:id/seguimiento', autorizar(...TODOS), validarId, pedidosControllers.seguimiento)
+
 //Métodos GET por estado
 router.get('/estado/:estado', autorizar(...TODOS), pedidosControllers.consultarPorEstado)
 

@@ -2,6 +2,7 @@ import type { Request,  Response, NextFunction } from 'express';
 import { matchedData } from 'express-validator';
 import type { Prisma } from '../generated/prisma/client.js';
 import ProductosModel from '../models/productosModels.js';
+
 class ProductosController {
     constructor () { }
 
@@ -56,6 +57,26 @@ class ProductosController {
             }
     }
 
+    //GET productos con stock bajo: los que hay que reponer
+    async stockBajo(req:Request, res:Response, next: NextFunction) {
+        try {
+            const productos = await ProductosModel.obtenerStockBajo();
+
+            const reponer = productos.map((producto) => ({
+                id_producto: producto.id_producto,
+                nombre_producto: producto.nombre_producto,
+                stock: producto.stock,
+                stock_minimo: producto.stock_minimo,
+                faltan: producto.stock_minimo - producto.stock, // unidades para llegar al mínimo
+                proveedor: producto.proveedor
+            }));
+
+            return res.status(200).json({ total: reponer.length, productos: reponer });
+        } catch (err) {
+            next(err); // lo maneja el middleware global de errores
+        }
+    }
+
 // POST
   async ingresar(req: Request, res: Response, next: NextFunction) {
     try {
@@ -75,7 +96,6 @@ class ProductosController {
       next(err);
     }
   }
-
 
  //GET id
     async consultarDetalle(req:Request, res:Response, next: NextFunction) {

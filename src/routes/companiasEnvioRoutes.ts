@@ -5,7 +5,7 @@ import { companiaEnvioValidation,patchCompaniaEnvioValidation } from "../utils/c
 import { validarCampos } from "../utils/validarCampos.js";
 import validarId from "../middlewares/validarId.js";
 import { autorizar } from "../helpers/autenticacion.js";
-import { TODOS, GESTION, SOLO_ADMIN} from "../utils/permisos.js";
+import { TODOS, GESTION, SOLO_ADMIN, LOGISTICA } from "../utils/permisos.js";
 
 const router = express.Router();
 
@@ -16,6 +16,9 @@ router.post('/', autorizar(...GESTION), checkSchema(companiaEnvioValidation),val
 
 //GET compañías por nombre
 router.get('/buscar/:texto', autorizar(...TODOS), companiasEnvioControllers.buscar)
+
+//GET historial de envíos de una compañía
+router.get('/:id/pedidos', autorizar(...LOGISTICA), validarId, companiasEnvioControllers.historialPedidos)
 
 //GET estadísticas
 router.get('/estadisticas', autorizar(...GESTION), companiasEnvioControllers.estadisticas)

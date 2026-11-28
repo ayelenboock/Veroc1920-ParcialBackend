@@ -2,6 +2,8 @@ import type { Request, Response, NextFunction } from 'express';
 import { matchedData } from 'express-validator';
 import type { Prisma } from '../generated/prisma/client.js';
 import EmpleadosModel from '../models/empleadosModels.js';
+import { resumirPedidos } from '../utils/resumirPedidos.js';
+
 class EmpleadosController {
     constructor (){}
 
@@ -57,6 +59,26 @@ class EmpleadosController {
 
              res.status(200).json({ estadisticasFormateadas });
         }catch(err){
+            next(err); // lo maneja el middleware global de errores
+        }
+    }
+
+    //GET historial: pedidos registrados por un empleado (también si fue dado de baja)
+    async historialPedidos(req:Request, res:Response, next: NextFunction) {
+        try {
+            const empleado = await EmpleadosModel.obtenerHistorialPedidos(Number(req.params.id));
+
+            if (!empleado) {
+                return res.status(404).json({ error: 'Empleado no encontrado' });
+            }
+
+            const { pedidos, ...datosEmpleado } = empleado;
+            return res.status(200).json({
+                empleado: datosEmpleado,
+                resumen: resumirPedidos(pedidos),
+                pedidos
+            });
+        } catch (err) {
             next(err); // lo maneja el middleware global de errores
         }
     }

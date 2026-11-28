@@ -2,6 +2,7 @@ import type { Request, Response, NextFunction } from 'express';
 import { matchedData } from 'express-validator';
 import CompaniasEnvioModel from '../models/companiasEnvioModels.js';
 import type { Prisma } from '../generated/prisma/client.js';
+import { resumirPedidos } from '../utils/resumirPedidos.js';
 
 class CompaniasEnvioController {
   constructor() {}
@@ -136,18 +137,45 @@ class CompaniasEnvioController {
     }
   }
 
+  //GET historial: envíos realizados por una compañía (también si fue dada de baja)
+    async historialPedidos(req:Request, res:Response, next: NextFunction) {
+        try {
+            const compania = await CompaniasEnvioModel.obtenerHistorialPedidos(Number(req.params.id));
+
+            if (!compania) {
+                return res.status(404).json({ error: 'Compañía de envío no encontrada' });
+            }
+
+            const { pedidos, ...datosCompania } = compania;
+            const suma = (campo: 'peso_kg' | 'costo_envio') =>
+                Math.round(pedidos.reduce((acumulado, p) => acumulado + Number(p[campo] ?? 0), 0) * 100) / 100;
+
+            return res.status(200).json({
+                compania: datosCompania,
+                resumen: {
+                    ...resumirPedidos(pedidos),
+                    peso_total_kg: suma('peso_kg'),
+                    costo_envios_total: suma('costo_envio')
+                },
+                pedidos
+            });
+        } catch (err) {
+            next(err); // lo maneja el middleware global de errores
+        }
+    }
+
     async eliminar(req:Request, res:Response, next: NextFunction) {
         try{
             const id  = Number(req.params.id);
             const companiaExistente = await CompaniasEnvioModel.obtenerPorId(id);
 
-        if (!companiaExistente) {
+        if (!companiaExistente || !companiaExistente.activo) {
             return res.status(404).json({ error: 'Compañía de envio no encontrada' });
         }
 
-        // Si existe, procedemos a eliminarla de la base de datos
+        // Baja lógica: queda inactiva pero conserva sus envíos:
         await CompaniasEnvioModel.eliminar(id);
-          res.status(200).json({ mensaje: 'Compañía de envio eliminada con éxito' });
+          res.status(200).json({ mensaje: 'Compañía de envio dada de baja con éxito' });
         }catch(err){
             next(err); // lo maneja el middleware global de errores
         }

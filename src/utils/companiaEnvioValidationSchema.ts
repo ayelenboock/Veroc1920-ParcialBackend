@@ -24,6 +24,11 @@ export const companiaEnvioValidation: Schema = {
     trim: true,
     isEmail: { errorMessage: 'Debe proporcionar un correo electrónico válido' },
     isLength: { options: { max:100 }, errorMessage: 'El email no puede superar los 100 caracteres' }
+  },
+  activo: {
+    optional: true, // permite reactivar una compañía dada de baja: PATCH { "activo": true }
+    isBoolean: { errorMessage: 'El campo activo debe ser true o false' },
+    toBoolean: true
   }
 };
 

@@ -27,6 +27,11 @@ export const productoValidation: Schema = {
     optional: { options: { values: 'falsy' } }, // Permite que en POST sea opcional (asume 0 si está vacío)
     isInt: { options: { min: 0 }, errorMessage: 'El stock debe ser un entero mayor o igual a 0' },
     toInt: true
+  },
+  stock_minimo: {
+    optional: true, // si no viene, la base pone 5
+    isInt: { options: { min: 0, max: 1000000 }, errorMessage: 'El stock mínimo debe ser un número entero entre 0 y 1.000.000' },
+    toInt: true
   }
 };
 

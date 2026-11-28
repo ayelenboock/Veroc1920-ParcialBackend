@@ -17,6 +17,9 @@ router.post('/', autorizar(...SOLO_ADMIN), checkSchema(productoValidation),valid
 //GET productos por categoría
 router.get('/categoria/:id', autorizar(...TODOS), validarId, productosControllers.consultarPorCategoria)
 
+//GET productos que hay que reponer (stock igual o menor al mínimo)
+router.get('/stock-bajo', autorizar(...GESTION, 'DEPOSITO'), productosControllers.stockBajo)
+
 //GET estadísticas
 router.get('/estadisticas', autorizar(...GESTION, 'DEPOSITO'),  productosControllers.estadisticas)
 
